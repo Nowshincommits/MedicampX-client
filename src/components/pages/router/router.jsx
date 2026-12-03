@@ -13,6 +13,8 @@ import RegisteredCamps from "../../../components/pages/RegisteredCamps/Registere
 import PaymentHistory from "../PaymentHistory/PaymentHistory";
 import Analytics from "../Analytics/Analytics";
 import Profile from "../ParticipantProfile/Profile";
+import ManageCamps from "../ManageCamps/ManageCamps";
+import ManageRegisteredCamps from "../ManageRegisteredCamps/ManageRegisteredCamps";
 export const router = createBrowserRouter([
   {
     path: "/",
@@ -71,6 +73,14 @@ export const router = createBrowserRouter([
         )
       },
       {
+       path: "/dashboard/manage-registered-camps",
+       element: (
+        <PrivateRoutes>
+          <ManageRegisteredCamps />
+        </PrivateRoutes>
+       )
+      },
+      {
       path: "/dashboard/participant-profile",
       element: (
         <PrivateRoutes>
@@ -91,6 +101,14 @@ export const router = createBrowserRouter([
        element: (
         <PrivateRoutes>
           <Profile />
+        </PrivateRoutes>
+       )
+      },
+      {
+       path: "/dashboard/manage-camps",
+       element: (
+        <PrivateRoutes>
+          <ManageCamps />
         </PrivateRoutes>
        )
       },
