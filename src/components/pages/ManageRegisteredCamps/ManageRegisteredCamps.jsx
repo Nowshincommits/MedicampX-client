@@ -1,7 +1,7 @@
 
 import { useCallback, useEffect, useState } from "react";
-import { RefreshCw, Trash2 } from "lucide-react";
 import Swal from "sweetalert2";
+import { RefreshCw, Trash2 } from "lucide-react";
 
 import useAxiosSecure from "@/hooks/useAxiosSecure";
 import { Button } from "@/components/ui/button";
@@ -21,121 +21,111 @@ const ManageRegisteredCamps = () => {
   const [loading, setLoading] = useState(true);
   const [processingId, setProcessingId] = useState(null);
 
-  // Fetch registrations and the camp associated with each campId.
+  // Fetch participants and their camp details
   const fetchRegistrations = useCallback(async () => {
     setLoading(true);
 
     try {
-      const response = await axiosSecure.get("/participants");
+      const { data } = await axiosSecure.get("/participants");
+      const participants = Array.isArray(data) ? data : [];
 
-      const participants = Array.isArray(response.data)
-        ? response.data
-        : [];
-
-      const registrationsWithCampDetails = await Promise.all(
+      const updatedRegistrations = await Promise.all(
         participants.map(async (participant) => {
           try {
-            const campResponse = await axiosSecure.get(
-              `/participant/${participant.campId}`
+            const { data: camp } = await axiosSecure.get(
+              `/camp-details/${participant.campId}`
             );
 
             return {
               ...participant,
-              campName: campResponse.data.campName,
-              campFees: campResponse.data.campFees,
+              campName: camp.campName,
+              campFees: camp.campFees,
+              confirmationStatus:
+                participant.confirmationStatus || "Pending",
             };
           } catch (error) {
-            console.error(
-              `Failed to fetch camp ${participant.campId}:`,
-              error
-            );
+            console.error("Failed to fetch camp:", error);
 
             return {
               ...participant,
-              campName: "Camp details unavailable",
+              campName: "Camp not found",
               campFees: null,
+              confirmationStatus:
+                participant.confirmationStatus || "Pending",
             };
           }
         })
       );
 
-      setRegistrations(registrationsWithCampDetails);
+      setRegistrations(updatedRegistrations);
     } catch (error) {
-      console.error("Failed to fetch registrations:", error);
-
+      console.error("Failed to fetch participants:", error);
       setRegistrations([]);
 
-      Swal.fire(
-        "Error",
-        "Could not load registered camps.",
-        "error"
-      );
+      Swal.fire("Error", "Failed to load registered camps.", "error");
     } finally {
       setLoading(false);
     }
   }, [axiosSecure]);
 
-  // Defer the fetch to avoid a synchronous state update in the effect.
   useEffect(() => {
-    const timeoutId = setTimeout(() => {
+    const timer = setTimeout(() => {
       fetchRegistrations();
     }, 0);
 
-    return () => clearTimeout(timeoutId);
+    return () => clearTimeout(timer);
   }, [fetchRegistrations]);
 
-  // Confirm only after payment has succeeded.
-  const handleConfirmPayment = async (registration) => {
-    const paymentStatus =
-      registration.paymentStatus || registration.status || "Unpaid";
+  // Organizer confirms a paid registration
+  const handleConfirm = async (registration) => {
+    const isPaid =
+      String(registration.paymentStatus).toLowerCase() === "paid";
 
-    if (paymentStatus.toLowerCase() !== "paid") {
-      await Swal.fire(
-        "Payment required",
-        "The registration can only be confirmed after successful payment.",
+    if (!isPaid) {
+      return Swal.fire(
+        "Payment Required",
+        "The participant must pay before confirmation.",
         "warning"
       );
+    }
+
+    if (registration.confirmationStatus === "Confirmed") {
       return;
     }
 
     const result = await Swal.fire({
       title: "Confirm registration?",
-      text: "Verify that the participant's payment was successful.",
+      text: "This participant will be accepted into the camp.",
       icon: "question",
       showCancelButton: true,
       confirmButtonText: "Yes, confirm",
-      cancelButtonText: "Cancel",
+      cancelButtonText: "Go back",
     });
 
     if (!result.isConfirmed) return;
 
-    setProcessingId(registration._id);
-
     try {
+      setProcessingId(registration._id);
+
       await axiosSecure.patch(
-        `/registered-camps/${registration._id}/confirm`
+        `/participants/${registration._id}/confirm`
       );
 
-      setRegistrations((previous) =>
-        previous.map((item) =>
-          item._id === registration._id
-            ? { ...item, confirmationStatus: "Confirmed" }
-            : item
-        )
-      );
+      // Fetch the updated status from MongoDB
+      await fetchRegistrations();
 
       await Swal.fire(
-        "Confirmed!",
-        "The registration has been confirmed.",
+        "Confirmed",
+        "The participant has been accepted.",
         "success"
       );
     } catch (error) {
       console.error("Confirmation failed:", error);
 
-      await Swal.fire(
+      Swal.fire(
         "Error",
         error.response?.data?.message ||
-          "Could not confirm this registration.",
+          "Failed to confirm registration.",
         "error"
       );
     } finally {
@@ -143,61 +133,53 @@ const ManageRegisteredCamps = () => {
     }
   };
 
-  // Cancel an individual registration.
-  const handleCancelRegistration = async (registration) => {
-    const paymentStatus =
-      registration.paymentStatus || registration.status || "Unpaid";
+  // Organizer cancels a registration
+  const handleCancel = async (registration) => {
+    const isPaid =
+      String(registration.paymentStatus).toLowerCase() === "paid";
 
-    const confirmationStatus =
-      registration.confirmationStatus || "Pending";
+    const isConfirmed =
+      String(registration.confirmationStatus).toLowerCase() ===
+      "confirmed";
 
-    const cannotCancel =
-      paymentStatus.toLowerCase() === "paid" &&
-      confirmationStatus.toLowerCase() === "confirmed";
-
-    if (cannotCancel) return;
+    // Do not allow cancellation when both paid and confirmed
+    if (isPaid && isConfirmed) return;
 
     const result = await Swal.fire({
       title: "Cancel registration?",
-      text: `Are you sure you want to cancel ${
-        registration.participantName ||
-        registration.userName ||
-        "this participant"
-      }'s registration for ${
-        registration.campName || "this camp"
-      }?`,
+      text: "This registration will be removed.",
       icon: "warning",
       showCancelButton: true,
-      confirmButtonText: "Yes, cancel it",
+      confirmButtonText: "Yes, cancel",
       cancelButtonText: "Keep registration",
       confirmButtonColor: "#dc2626",
     });
 
     if (!result.isConfirmed) return;
 
-    setProcessingId(registration._id);
-
     try {
+      setProcessingId(registration._id);
+
       await axiosSecure.delete(
-        `/registered-camps/${registration._id}`
+        `/camp-details/${registration.campId}/registration/${encodeURIComponent(
+          registration.participantEmail
+        )}`
       );
 
-      setRegistrations((previous) =>
-        previous.filter((item) => item._id !== registration._id)
-      );
+      await fetchRegistrations();
 
       await Swal.fire(
         "Cancelled",
-        "The registration has been cancelled successfully.",
+        "Registration cancelled successfully.",
         "success"
       );
     } catch (error) {
       console.error("Cancellation failed:", error);
 
-      await Swal.fire(
+      Swal.fire(
         "Error",
         error.response?.data?.message ||
-          "Could not cancel this registration.",
+          "Failed to cancel registration.",
         "error"
       );
     } finally {
@@ -207,24 +189,22 @@ const ManageRegisteredCamps = () => {
 
   if (loading) {
     return (
-      <div className="flex min-h-60 items-center justify-center">
-        <p className="text-muted-foreground">
-          Loading registered camps...
-        </p>
+      <div className="flex justify-center py-10">
+        <RefreshCw className="animate-spin" />
+        <span className="ml-2">Loading registrations...</span>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 p-4 md:p-6">
+    <div className="space-y-5 p-4 md:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">
+          <h2 className="text-2xl font-bold">
             Manage Registered Camps
-          </h1>
-
+          </h2>
           <p className="text-sm text-muted-foreground">
-            Manage participant registrations, payments, and confirmations.
+            View participants, payments, and registration status.
           </p>
         </div>
 
@@ -238,117 +218,108 @@ const ManageRegisteredCamps = () => {
         </Button>
       </div>
 
-      {registrations.length === 0 ? (
-        <div className="rounded-lg border p-8 text-center text-muted-foreground">
-          No registered camps found.
-        </div>
-      ) : (
-        <div className="overflow-x-auto rounded-md border">
-          <Table>
-            <TableHeader>
+      <div className="overflow-x-auto rounded-md border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Camp Name</TableHead>
+              <TableHead>Camp Fee</TableHead>
+              <TableHead>Participant Name</TableHead>
+              <TableHead>Payment Status</TableHead>
+              <TableHead>Confirmation</TableHead>
+              <TableHead>Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+
+          <TableBody>
+            {registrations.length === 0 ? (
               <TableRow>
-                <TableHead>Camp Name</TableHead>
-                <TableHead>Camp Fee</TableHead>
-                <TableHead>Participant Name</TableHead>
-                <TableHead>Payment Status</TableHead>
-                <TableHead>Confirmation</TableHead>
-                <TableHead className="text-right">
-                  Actions
-                </TableHead>
+                <TableCell colSpan={6} className="py-8 text-center">
+                  No registered participants found.
+                </TableCell>
               </TableRow>
-            </TableHeader>
-
-            <TableBody>
-              {registrations.map((registration) => {
-                const paymentStatus =
-                  registration.paymentStatus ||
-                  registration.status ||
-                  "Unpaid";
-
-                const confirmationStatus =
-                  registration.confirmationStatus || "Pending";
-
+            ) : (
+              registrations.map((registration) => {
                 const isPaid =
-                  paymentStatus.toLowerCase() === "paid";
+                  String(registration.paymentStatus).toLowerCase() ===
+                  "paid";
 
                 const isConfirmed =
-                  confirmationStatus.toLowerCase() === "confirmed";
+                  String(
+                    registration.confirmationStatus || "Pending"
+                  ).toLowerCase() === "confirmed";
 
-                const cannotCancel = isPaid && isConfirmed;
-
+                const isLocked = isPaid && isConfirmed;
                 const isProcessing =
                   processingId === registration._id;
 
                 return (
                   <TableRow key={registration._id}>
-                    <TableCell className="min-w-40 font-medium">
-                      {registration.campName || "Unknown camp"}
+                    <TableCell className="font-medium">
+                      {registration.campName || "Camp not found"}
                     </TableCell>
 
-                    <TableCell className="whitespace-nowrap">
+                    <TableCell>
                       {registration.campFees != null
                         ? `৳${registration.campFees}`
-                        : "Unavailable"}
+                        : "N/A"}
                     </TableCell>
 
                     <TableCell>
                       {registration.participantName ||
+                        registration.name ||
                         registration.userName ||
-                        registration.userEmail ||
-                        "Unknown participant"}
+                        registration.participantEmail ||
+                        "N/A"}
                     </TableCell>
 
                     <TableCell>
                       <span
-                        className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${
+                        className={
                           isPaid
-                            ? "bg-green-100 text-green-700"
-                            : "bg-amber-100 text-amber-700"
-                        }`}
+                            ? "font-medium text-green-600"
+                            : "font-medium text-red-600"
+                        }
                       >
-                        {paymentStatus}
+                        {isPaid ? "Paid" : "Unpaid"}
                       </span>
                     </TableCell>
 
                     <TableCell>
                       <Button
                         size="sm"
-                        variant={isConfirmed ? "secondary" : "outline"}
+                        variant={isConfirmed ? "default" : "outline"}
                         disabled={
-                          isConfirmed || !isPaid || isProcessing
+                          !isPaid || isConfirmed || isProcessing
                         }
-                        onClick={() =>
-                          handleConfirmPayment(registration)
-                        }
+                        onClick={() => handleConfirm(registration)}
                       >
                         {isProcessing
                           ? "Processing..."
-                          : confirmationStatus}
+                          : isConfirmed
+                            ? "Confirmed"
+                            : "Pending"}
                       </Button>
                     </TableCell>
 
                     <TableCell>
-                      <div className="flex justify-end">
-                        <Button
-                          size="sm"
-                          variant="destructive"
-                          disabled={cannotCancel || isProcessing}
-                          onClick={() =>
-                            handleCancelRegistration(registration)
-                          }
-                        >
-                          <Trash2 className="mr-1 h-4 w-4" />
-                          Cancel
-                        </Button>
-                      </div>
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        disabled={isLocked || isProcessing}
+                        onClick={() => handleCancel(registration)}
+                      >
+                        <Trash2 className="mr-1 h-4 w-4" />
+                        Cancel
+                      </Button>
                     </TableCell>
                   </TableRow>
                 );
-              })}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+              })
+            )}
+          </TableBody>
+        </Table>
+      </div>
     </div>
   );
 };

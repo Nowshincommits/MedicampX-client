@@ -30,7 +30,7 @@ import useAxiosSecure from "@/hooks/useAxiosSecure";
 
 import Swal from "sweetalert2";
 import { useNavigate } from "react-router";
-
+import useUserRoles from "@/hooks/useUserRoles";
 const CampCards = ({ camp }) => {
   const {
     _id,
@@ -49,6 +49,7 @@ const CampCards = ({ camp }) => {
   const { user } = useContext(AuthContext);
   const axiosSecure = useAxiosSecure();
   const navigate = useNavigate();
+  const { role, roleLoading } = useUserRoles();
 
   const [open, setOpen] = useState(false);
 
@@ -109,10 +110,7 @@ const CampCards = ({ camp }) => {
       });
 
       // Save participant
-      const response = await axiosSecure.post(
-        "/participants",
-        participantData
-      );
+      const response = await axiosSecure.post("/participants", participantData);
 
       if (response.data.insertedId) {
         Swal.close();
@@ -168,42 +166,50 @@ const CampCards = ({ camp }) => {
         {/* Camp Information */}
         <div className="w-full text-sm text-muted-foreground">
           <p>
-            <span className="font-medium">Location:</span>{" "}
-            {location}
+            <span className="font-medium">Location:</span> {location}
           </p>
 
           <p>
-            <span className="font-medium">Date:</span>{" "}
-            {campDate}
+            <span className="font-medium">Date:</span> {campDate}
           </p>
 
           <p>
-            <span className="font-medium">Time:</span>{" "}
-            {campTime}
+            <span className="font-medium">Time:</span> {campTime}
           </p>
 
           {organizer && (
             <p>
-              <span className="font-medium">Organizer:</span>{" "}
-              {organizer}
+              <span className="font-medium">Organizer:</span> {organizer}
             </p>
           )}
 
           <p>
-            <span className="font-medium">Fee:</span>{" "}
-            ৳{campFees}
+            <span className="font-medium">Fee:</span> ৳{campFees}
           </p>
 
           <p>
             <span className="font-medium">Participants:</span>{" "}
-            {participantCount || 0}
+            {participantCount ? participantCount : 0}
           </p>
         </div>
 
         {/* Join Camp Dialog */}
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog
+          open={open}
+          onOpenChange={(nextOpen) => {
+            if (roleLoading || role === "organiser") {
+              setOpen(false);
+              return;
+            }
+
+            setOpen(nextOpen);
+          }}
+        >
           <DialogTrigger asChild>
-            <Button className="w-full">
+            <Button
+              className="w-full"
+              disabled={roleLoading || role === "organiser"}
+            >
               Join Camp
             </Button>
           </DialogTrigger>
@@ -211,25 +217,18 @@ const CampCards = ({ camp }) => {
           {/* Registration Modal */}
           <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
             <DialogHeader>
-              <DialogTitle>
-                Join Medical Camp
-              </DialogTitle>
+              <DialogTitle>Join Medical Camp</DialogTitle>
 
               <DialogDescription>
-                Please provide your information to register
-                for this medical camp.
+                Please provide your information to register for this medical
+                camp.
               </DialogDescription>
             </DialogHeader>
 
-            <form
-              onSubmit={handleSubmit}
-              className="space-y-5"
-            >
+            <form onSubmit={handleSubmit} className="space-y-5">
               {/* Camp Name */}
               <div className="space-y-2">
-                <Label htmlFor="campName">
-                  Camp Name
-                </Label>
+                <Label htmlFor="campName">Camp Name</Label>
 
                 <Input
                   id="campName"
@@ -241,9 +240,7 @@ const CampCards = ({ camp }) => {
 
               {/* Camp Fees */}
               <div className="space-y-2">
-                <Label htmlFor="campFees">
-                  Camp Fees
-                </Label>
+                <Label htmlFor="campFees">Camp Fees</Label>
 
                 <Input
                   id="campFees"
@@ -255,9 +252,7 @@ const CampCards = ({ camp }) => {
 
               {/* Location */}
               <div className="space-y-2">
-                <Label htmlFor="location">
-                  Location
-                </Label>
+                <Label htmlFor="location">Location</Label>
 
                 <Input
                   id="location"
@@ -275,9 +270,7 @@ const CampCards = ({ camp }) => {
 
                 <Input
                   id="healthcareProfessionalName"
-                  value={
-                    healthcareProfessionalName || ""
-                  }
+                  value={healthcareProfessionalName || ""}
                   readOnly
                   className="bg-muted"
                 />
@@ -285,9 +278,7 @@ const CampCards = ({ camp }) => {
 
               {/* Participant Name */}
               <div className="space-y-2">
-                <Label htmlFor="participantName">
-                  Participant Name
-                </Label>
+                <Label htmlFor="participantName">Participant Name</Label>
 
                 <Input
                   id="participantName"
@@ -299,9 +290,7 @@ const CampCards = ({ camp }) => {
 
               {/* Participant Email */}
               <div className="space-y-2">
-                <Label htmlFor="participantEmail">
-                  Participant Email
-                </Label>
+                <Label htmlFor="participantEmail">Participant Email</Label>
 
                 <Input
                   id="participantEmail"
@@ -313,9 +302,7 @@ const CampCards = ({ camp }) => {
 
               {/* Age */}
               <div className="space-y-2">
-                <Label htmlFor="age">
-                  Age
-                </Label>
+                <Label htmlFor="age">Age</Label>
 
                 <Input
                   id="age"
@@ -332,9 +319,7 @@ const CampCards = ({ camp }) => {
 
               {/* Phone Number */}
               <div className="space-y-2">
-                <Label htmlFor="phoneNumber">
-                  Phone Number
-                </Label>
+                <Label htmlFor="phoneNumber">Phone Number</Label>
 
                 <Input
                   id="phoneNumber"
@@ -349,9 +334,7 @@ const CampCards = ({ camp }) => {
 
               {/* Gender */}
               <div className="space-y-2">
-                <Label htmlFor="gender">
-                  Gender
-                </Label>
+                <Label htmlFor="gender">Gender</Label>
 
                 <select
                   id="gender"
@@ -361,29 +344,19 @@ const CampCards = ({ camp }) => {
                   required
                   className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                 >
-                  <option value="">
-                    Select Gender
-                  </option>
+                  <option value="">Select Gender</option>
 
-                  <option value="Male">
-                    Male
-                  </option>
+                  <option value="Male">Male</option>
 
-                  <option value="Female">
-                    Female
-                  </option>
+                  <option value="Female">Female</option>
 
-                  <option value="Other">
-                    Other
-                  </option>
+                  <option value="Other">Other</option>
                 </select>
               </div>
 
               {/* Emergency Contact */}
               <div className="space-y-2">
-                <Label htmlFor="emergencyContact">
-                  Emergency Contact
-                </Label>
+                <Label htmlFor="emergencyContact">Emergency Contact</Label>
 
                 <Input
                   id="emergencyContact"
@@ -406,9 +379,7 @@ const CampCards = ({ camp }) => {
                   Cancel
                 </Button>
 
-                <Button type="submit">
-                  Book
-                </Button>
+                <Button type="submit">Book</Button>
               </DialogFooter>
             </form>
           </DialogContent>
