@@ -39,6 +39,11 @@ const organizerItems = [
     url: "/dashboard/manage-registered-camps",
     icon: UsersRound,
   },
+  {
+    title: "Participant Management",
+    url: "/dashboard/participant-management",
+    icon: UsersRound,
+  }
 ];
 
 const participantItems = [

@@ -206,7 +206,7 @@ const Profile = () => {
                   </Button>
                 </DialogTrigger>
 
-                <DialogContent className="sm:max-w-[425px]">
+                <DialogContent className="sm:max-w-106">
                   <form onSubmit={handleUpdate}>
                     <DialogHeader>
                       <DialogTitle>
