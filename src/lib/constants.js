@@ -6,10 +6,6 @@ export const navLinks = [
     {
         name: "Available Camps",
         path: "/available-camps"
-    },
-    {
-        name: "About Us",
-        path: "/about-us"
     }
 ]
 

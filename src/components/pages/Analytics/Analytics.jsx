@@ -264,7 +264,7 @@ const Analytics = () => {
               You have not registered for any camps yet.
             </div>
           ) : (
-            <div className="h-[360px] w-full">
+            <div className="h-90 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={chartData}
