@@ -15,6 +15,7 @@ import Analytics from "../Analytics/Analytics";
 import Profile from "../ParticipantProfile/Profile";
 import ManageCamps from "../ManageCamps/ManageCamps";
 import ManageRegisteredCamps from "../ManageRegisteredCamps/ManageRegisteredCamps";
+import NotFound from "../NotFound/NotFound";
 export const router = createBrowserRouter([
   {
     path: "/",
@@ -39,6 +40,10 @@ export const router = createBrowserRouter([
       {
         path: "/signup",
         Component: Register,
+      },
+      {
+        path: "/404",
+        Component: NotFound,
       },
       {
         path: "/dashboard",
