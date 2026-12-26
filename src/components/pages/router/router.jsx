@@ -34,10 +34,6 @@ export const router = createBrowserRouter([
         Component: AvailableCamps,
       },
       {
-        path: "about-us",
-        // Component: AboutUs,
-      },
-      {
         path: "login",
         Component: SignIn,
       },
@@ -105,7 +101,9 @@ export const router = createBrowserRouter([
         path: "dashboard/payment-history",
         element: (
           <PrivateRoutes>
-            <PaymentHistory />
+            <ParticipantRoutes>
+              <PaymentHistory />
+            </ParticipantRoutes>
           </PrivateRoutes>
         ),
       },
