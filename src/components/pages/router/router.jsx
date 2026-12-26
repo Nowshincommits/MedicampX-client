@@ -6,6 +6,8 @@ import SignIn from "../Auth/SignIn/SignIn";
 import DashboardLayout from "../../Layouts/DashboardLayout";
 import PrivateRoutes from "../../../routes/PrivateRoutes";
 import Forbidden from "../Forbidden/Forbidden";
+import NotFound from "../NotFound/NotFound";
+
 import AddACamp from "@/components/pages/AddACamp/AddACamp";
 import AvailableCamps from "../../AvailableCamps/AvailableCamps";
 import Payment from "../../Payment/Payment";
@@ -15,7 +17,9 @@ import Analytics from "../Analytics/Analytics";
 import Profile from "../ParticipantProfile/Profile";
 import ManageCamps from "../ManageCamps/ManageCamps";
 import ManageRegisteredCamps from "../ManageRegisteredCamps/ManageRegisteredCamps";
-import NotFound from "../NotFound/NotFound";
+import OrganiserRoutes from "@/routes/OrganiserRoutes";
+import ParticipantRoutes from "@/routes/ParticipantRoutes";
+
 export const router = createBrowserRouter([
   {
     path: "/",
@@ -26,27 +30,23 @@ export const router = createBrowserRouter([
         Component: Home,
       },
       {
-        path: "/available-camps",
-        Component: AvailableCamps
+        path: "available-camps",
+        Component: AvailableCamps,
       },
       {
-        path: "/about-us",
-        // Component: AboutUs
+        path: "about-us",
+        // Component: AboutUs,
       },
       {
-        path: "/login",
+        path: "login",
         Component: SignIn,
       },
       {
-        path: "/signup",
+        path: "signup",
         Component: Register,
       },
       {
-        path: "/404",
-        Component: NotFound,
-      },
-      {
-        path: "/dashboard",
+        path: "dashboard",
         element: (
           <PrivateRoutes>
             <DashboardLayout />
@@ -54,78 +54,90 @@ export const router = createBrowserRouter([
         ),
       },
       {
-        path: "/dashboard/analytics",
+        path: "dashboard/analytics",
         element: (
           <PrivateRoutes>
-            <Analytics />
+            <ParticipantRoutes>
+              <Analytics />
+            </ParticipantRoutes>
           </PrivateRoutes>
-        )
+        ),
       },
       {
-        path: "/dashboard/add-a-camp",
+        path: "dashboard/add-a-camp",
         element: (
           <PrivateRoutes>
-            <AddACamp />
+            <OrganiserRoutes>
+              <AddACamp />
+            </OrganiserRoutes>
           </PrivateRoutes>
-        )
+        ),
       },
       {
-        path: "/dashboard/registered-camps", 
+        path: "dashboard/registered-camps",
         element: (
           <PrivateRoutes>
-            <RegisteredCamps />
+           <ParticipantRoutes>
+             <RegisteredCamps />
+           </ParticipantRoutes>
           </PrivateRoutes>
-        )
+        ),
       },
       {
-       path: "/dashboard/manage-registered-camps",
-       element: (
-        <PrivateRoutes>
-          <ManageRegisteredCamps />
-        </PrivateRoutes>
-       )
+        path: "dashboard/manage-registered-camps",
+        element: (
+          <PrivateRoutes>
+            <OrganiserRoutes>
+              <ManageRegisteredCamps />
+            </OrganiserRoutes>
+          </PrivateRoutes>
+        ),
       },
       {
-      path: "/dashboard/participant-profile",
-      element: (
-        <PrivateRoutes>
-          <Profile />
-        </PrivateRoutes>
-      )    
+        path: "dashboard/participant-profile",
+        element: (
+          <PrivateRoutes>
+            <Profile />
+          </PrivateRoutes>
+        ),
       },
       {
-       path: "/dashboard/payment-history",
-       element: (
-        <PrivateRoutes>
-          <PaymentHistory />
-        </PrivateRoutes>
-       )
+        path: "dashboard/payment-history",
+        element: (
+          <PrivateRoutes>
+            <PaymentHistory />
+          </PrivateRoutes>
+        ),
       },
       {
-       path: "/dashboard/organizer-profile",
-       element: (
-        <PrivateRoutes>
-          <Profile />
-        </PrivateRoutes>
-       )
+        path: "dashboard/organizer-profile",
+        element: (
+          <PrivateRoutes>
+            <Profile />
+          </PrivateRoutes>
+        ),
       },
       {
-       path: "/dashboard/manage-camps",
-       element: (
-        <PrivateRoutes>
-          <ManageCamps />
-        </PrivateRoutes>
-       )
+        path: "dashboard/manage-camps",
+        element: (
+          <PrivateRoutes>
+            <OrganiserRoutes>
+              <ManageCamps />
+            </OrganiserRoutes>
+          </PrivateRoutes>
+        ),
       },
       {
+        path: "payment/:id",
+        Component: Payment,
       },
       {
-       path: "/payment/:id",
-       Component: Payment
-      },
-      {
-        path: "/forbidden",
+        path: "forbidden",
         Component: Forbidden,
+      },
+      {
+        path: "*",
+        Component: NotFound,
       },
     ],
   },
