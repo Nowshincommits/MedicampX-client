@@ -157,7 +157,7 @@ const Profile = () => {
     "https://avatar.vercel.sh/shadcn1";
 
   const displayRole =
-    role === "organiser"
+    role === "organizer"
       ? "Organizer"
       : role === "user"
         ? "Participant"

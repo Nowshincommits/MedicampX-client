@@ -82,7 +82,7 @@ const DashboardSidebar = () => {
 
           <SidebarGroupContent>
             <SidebarMenu className="space-y-1">
-              {role === "organiser" &&
+              {role === "organizer" &&
                 !roleLoading &&
                 organizerItems.map((item) => (
                   <SidebarMenuItem key={item.title}>

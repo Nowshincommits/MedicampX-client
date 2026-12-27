@@ -40,7 +40,7 @@ export function DataTablePagination({
           value={String(pageSize)}
           onValueChange={(value) => onPageSizeChange(Number(value))}
         >
-          <SelectTrigger className="h-8 w-[75px]">
+          <SelectTrigger className="h-8 w-18.75">
             <SelectValue />
           </SelectTrigger>
 

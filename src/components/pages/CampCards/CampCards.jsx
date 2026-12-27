@@ -170,7 +170,13 @@ const CampCards = ({ camp }) => {
           </p>
 
           <p>
-            <span className="font-medium">Date:</span> {campDate}
+            <span className="font-medium">Date:</span>{" "}
+            {new Date(campDate).toLocaleDateString("en-BD", {
+              timeZone: "Asia/Dhaka",
+              day: "2-digit",
+              month: "long",
+              year: "numeric",
+            })}
           </p>
 
           <p>
@@ -197,7 +203,7 @@ const CampCards = ({ camp }) => {
         <Dialog
           open={open}
           onOpenChange={(nextOpen) => {
-            if (roleLoading || role === "organiser") {
+            if (roleLoading || role === "organizer") {
               setOpen(false);
               return;
             }
@@ -208,7 +214,7 @@ const CampCards = ({ camp }) => {
           <DialogTrigger asChild>
             <Button
               className="w-full"
-              disabled={roleLoading || role === "organiser"}
+              disabled={roleLoading || role === "organizer"}
             >
               Join Camp
             </Button>
