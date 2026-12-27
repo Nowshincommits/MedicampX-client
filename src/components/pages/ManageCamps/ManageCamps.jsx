@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Pencil, Trash2, Plus } from "lucide-react";
@@ -57,20 +56,14 @@ export default function ManageCamps() {
         const response = await axiosSecure.get("/camp-details");
 
         if (active) {
-          setCamps(
-            Array.isArray(response.data) ? response.data : []
-          );
+          setCamps(Array.isArray(response.data) ? response.data : []);
         }
       } catch (error) {
         console.error("Failed to fetch camps:", error);
 
         if (active) {
           setCamps([]);
-          Swal.fire(
-            "Error",
-            "Failed to load camps.",
-            "error"
-          );
+          Swal.fire("Error", "Failed to load camps.", "error");
         }
       } finally {
         if (active) setLoading(false);
@@ -96,8 +89,7 @@ export default function ManageCamps() {
         ? new Date(camp.dateTime).toISOString().slice(0, 16)
         : "",
       campFees: camp.campFees ?? "",
-      healthcareProfessionalName:
-        camp.healthcareProfessionalName || "",
+      healthcareProfessionalName: camp.healthcareProfessionalName || "",
       description: camp.description || "",
     });
 
@@ -132,17 +124,12 @@ export default function ManageCamps() {
       };
 
       // Requires a matching PATCH route in your backend.
-      await axiosSecure.patch(
-        `/camp-details/${selectedCamp._id}`,
-        updatedCamp
-      );
+      await axiosSecure.patch(`/camp-details/${selectedCamp._id}`, updatedCamp);
 
       setCamps((previousCamps) =>
         previousCamps.map((camp) =>
-          camp._id === selectedCamp._id
-            ? { ...camp, ...updatedCamp }
-            : camp
-        )
+          camp._id === selectedCamp._id ? { ...camp, ...updatedCamp } : camp,
+        ),
       );
 
       setOpen(false);
@@ -185,7 +172,7 @@ export default function ManageCamps() {
       await axiosSecure.delete(`/camp-details/${camp._id}`);
 
       setCamps((previousCamps) =>
-        previousCamps.filter((item) => item._id !== camp._id)
+        previousCamps.filter((item) => item._id !== camp._id),
       );
 
       await Swal.fire({
@@ -207,9 +194,7 @@ export default function ManageCamps() {
   if (loading) {
     return (
       <div className="flex min-h-60 items-center justify-center">
-        <p className="text-muted-foreground">
-          Loading camps...
-        </p>
+        <p className="text-muted-foreground">Loading camps...</p>
       </div>
     );
   }
@@ -219,9 +204,7 @@ export default function ManageCamps() {
       {/* Page heading */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">
-            Manage Camps
-          </h1>
+          <h1 className="text-2xl font-bold tracking-tight">Manage Camps</h1>
           <p className="text-sm text-muted-foreground">
             View, edit, and manage your medical camps.
           </p>
@@ -250,9 +233,7 @@ export default function ManageCamps() {
                 <TableHead>Date & Time</TableHead>
                 <TableHead>Fee</TableHead>
                 <TableHead>Participants</TableHead>
-                <TableHead className="text-right">
-                  Actions
-                </TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
 
@@ -279,13 +260,16 @@ export default function ManageCamps() {
                     </div>
                   </TableCell>
 
-                  <TableCell>
-                    {camp.location || "Not specified"}
-                  </TableCell>
+                  <TableCell>{camp.location || "Not specified"}</TableCell>
 
                   <TableCell className="min-w-40">
                     {camp.dateTime
-                      ? new Date(camp.dateTime).toLocaleString()
+                      ? new Date(camp.dateTime).toLocaleDateString("en-BD", {
+                          timeZone: "Asia/Dhaka",
+                          day: "2-digit",
+                          month: "long",
+                          year: "numeric",
+                        })
                       : "Not specified"}
                   </TableCell>
 
@@ -293,9 +277,7 @@ export default function ManageCamps() {
                     ৳{camp.campFees ?? 0}
                   </TableCell>
 
-                  <TableCell>
-                    {camp.participantCount ?? 0}
-                  </TableCell>
+                  <TableCell>{camp.participantCount ?? 0}</TableCell>
 
                   <TableCell>
                     <div className="flex justify-end gap-2">
@@ -340,10 +322,7 @@ export default function ManageCamps() {
             </DialogDescription>
           </DialogHeader>
 
-          <form
-            onSubmit={handleSaveUpdate}
-            className="space-y-4"
-          >
+          <form onSubmit={handleSaveUpdate} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="campName">Camp Name</Label>
               <Input

@@ -19,6 +19,7 @@ import ManageCamps from "../ManageCamps/ManageCamps";
 import ManageRegisteredCamps from "../ManageRegisteredCamps/ManageRegisteredCamps";
 import OrganiserRoutes from "@/routes/OrganiserRoutes";
 import ParticipantRoutes from "@/routes/ParticipantRoutes";
+import ParticipantManagement from "../ParticipantManagement/ParticipantManagement";
 
 export const router = createBrowserRouter([
   {
@@ -122,6 +123,17 @@ export const router = createBrowserRouter([
             <OrganiserRoutes>
               <ManageCamps />
             </OrganiserRoutes>
+          </PrivateRoutes>
+        ),
+      },
+      {
+        path: "dashboard/participant-management",
+        element: (
+          <PrivateRoutes>
+            <OrganiserRoutes>
+              <ParticipantManagement>
+              </ParticipantManagement>
+              </OrganiserRoutes>
           </PrivateRoutes>
         ),
       },
